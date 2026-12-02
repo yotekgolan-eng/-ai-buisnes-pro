@@ -1,0 +1,159 @@
+"use client";
+
+import { useState } from "react";
+
+const tools = {
+  he: [
+    { id: "ad", name: "📢 יצירת פרסומות" },
+    { id: "post", name: "📱 פוסטים לרשתות" },
+    { id: "email", name: "✉️ כתיבת מיילים" },
+    { id: "ideas", name: "💡 רעיונות לעסק" },
+    { id: "product", name: "🛍️ תיאור מוצרים" },
+    { id: "slogan", name: "✨ סלוגנים לעסק" }
+  ],
+  en: [
+    { id: "ad", name: "📢 Ad Generator" },
+    { id: "post", name: "📱 Social Media Posts" },
+    { id: "email", name: "✉️ Email Writer" },
+    { id: "ideas", name: "💡 Business Ideas" },
+    { id: "product", name: "🛍️ Product Descriptions" },
+    { id: "slogan", name: "✨ Business Slogans" }
+  ]
+};
+
+export default function Home() {
+  const [lang, setLang] = useState<"he" | "en">("he");
+  const [tool, setTool] = useState("ad");
+  const [business, setBusiness] = useState("");
+  const [details, setDetails] = useState("");
+  const [result, setResult] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [copied, setCopied] = useState(false);
+
+  const he = lang === "he";
+
+  async function generate() {
+    if (!business.trim() || !details.trim()) {
+      setError(he ? "נא למלא את כל השדות" : "Please fill in all fields");
+      return;
+    }
+
+    setLoading(true);
+    setError("");
+    setResult("");
+    setCopied(false);
+
+    try {
+      const response = await fetch("/api/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          business,
+          details,
+          tool,
+          language: lang
+        })
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Something went wrong");
+      }
+
+      setResult(data.result);
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : (he ? "אירעה שגיאה" : "Something went wrong"));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function handleCopy() {
+    navigator.clipboard.writeText(result);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  }
+
+  return (
+    <main dir={he ? "rtl" : "ltr"}>
+      <nav className="nav">
+        <a href="#" className="logo">✨ AI Business Pro</a>
+        <button className="language" onClick={() => setLang(he ? "en" : "he")}>
+          {he ? "English" : "עברית"}
+        </button>
+      </nav>
+
+      <header className="hero">
+        <span className="free">✦ FREE AI TOOLS</span>
+        <h1>{he ? "העסק שלך. חכם יותר." : "Make Your Business Smarter."}</h1>
+        <p>
+          {he
+            ? "כלי AI מקצועיים לשיווק, תוכן וצמיחה עסקית."
+            : "Professional AI tools for marketing, content and business growth."}
+        </p>
+        <a href="#workspace" className="cta">
+          {he ? "התחל ליצור בחינם ↓" : "Start Creating Free ↓"}
+        </a>
+      </header>
+
+      <section className="workspace" id="workspace">
+        <h2>{he ? "מה ניצור היום?" : "What shall we create today?"}</h2>
+        <p className="sub">{he ? "בחר כלי והתחל ליצור" : "Choose a tool and get started"}</p>
+
+        <div className="tools">
+          {tools[lang].map(t => (
+            <button
+              key={t.id}
+              className={`tool ${tool === t.id ? "active" : ""}`}
+              onClick={() => {
+                setTool(t.id);
+                setResult("");
+                setError("");
+              }}
+            >
+              {t.name}
+            </button>
+          ))}
+        </div>
+
+        <div className="panel">
+          <label>{he ? "שם העסק או תחום הפעילות" : "Business name or industry"}</label>
+          <input
+            value={business}
+            onChange={e => setBusiness(e.target.value)}
+            placeholder={he ? "לדוגמה: חנות בגדים" : "Example: Clothing store"}
+          />
+
+          <label>{he ? "מה תרצה ליצור?" : "What would you like to create?"}</label>
+          <textarea
+            value={details}
+            onChange={e => setDetails(e.target.value)}
+            placeholder={he ? "תאר את המטרה שלך..." : "Describe your goal..."}
+          />
+
+          <button className="generate" onClick={generate} disabled={loading}>
+            {loading
+              ? (he ? "✨ יוצר עבורך..." : "✨ Creating...")
+              : (he ? "צור תוכן באמצעות AI" : "Generate with AI")}
+          </button>
+
+          {error && <p className="error">{error}</p>}
+
+          {result && (
+            <div className="result">
+              <h3>{he ? "התוצאה שלך מוכנה 🎉" : "Your result is ready 🎉"}</h3>
+              <p style={{ whiteSpace: "pre-wrap" }}>{result}</p>
+              <button className="copy" onClick={handleCopy}>
+                {copied
+                  ? (he ? "✅ הועתק!" : "✅ Copied!")
+                  : (he ? "📋 העתק תוצאה" : "📋 Copy result")}
+              </button>
+            </div>
+          )}
+        </div>
+      </section>
+    </main>
+  );
+}
